@@ -126,7 +126,8 @@ def cli_get(cmds, wait=1.2):
     """
     import serial
 
-    s = serial.Serial(PORT, 115200, timeout=0.4)
+    # 쓰기에도 시한을 둔다 — 멎은 장치는 CDC 가 안 받아서 write() 가 영원히 선다
+    s = serial.Serial(PORT, 115200, timeout=0.4, write_timeout=2)
     time.sleep(0.3)
     s.reset_input_buffer()
 

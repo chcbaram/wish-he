@@ -219,6 +219,18 @@ bool qmkIsOn(void)
 
 void qmkUpdate(void)
 {
+  /*
+   * 다시 들어오지 않는다.
+   *
+   * QMK 안의 wait_ms() 는 기다리는 동안 메인 루프를 돌리고, 그 안에 여기가 있다.
+   * 막지 않으면 keyboard_task() 가 처리 도중에 자기를 다시 부른다. 기다리는 동안
+   * 스캔과 USB 는 그대로 돌고, 눌림은 기다림이 끝난 뒤 처리된다.
+   */
+  static bool in_task = false;
+
+  if (in_task) return;
+  in_task = true;
+
 #if _USE_HW_PERF_STAT
   uint32_t t0 = micros();
   uint32_t dt;
@@ -281,6 +293,8 @@ void qmkUpdate(void)
 
   eeprom_task();
   qmkIdleTask();
+
+  in_task = false;
 }
 
 /*

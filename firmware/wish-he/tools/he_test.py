@@ -352,6 +352,63 @@ def t_prof_stuck():
         h.close()
 
 
+@test("host", "LT(n, Caps) 를 탭해도 키보드가 안 멎는다")
+def t_lt_caps_tap():
+    """
+    ★ 탭의 Caps 만 QMK 가 80ms 를 기다린다 (TAP_HOLD_CAPS_DELAY).
+
+      그 wait_ms() 가 메인 루프를 돌리다 keyboard_task() 를 다시 불렀다. 안쪽이
+      같은 뗌을 또 처리해 또 기다리고, 끝없이 겹쳐 스택이 넘쳤다 — CLI 도 안
+      받는다. 홀드는 안 기다려서 멀쩡했다. docs/issues/901.
+
+    ★ 탭은 `keys lat run` 으로 장치 안에서 만든다.
+
+      CLI 로 누름과 뗌을 따로 보내면 그 사이가 왕복 시간에 따라 200ms(TAPPING_TERM)
+      를 넘나들어 **탭이 홀드가 된다** — 그러면 기다림이 없어 안 고친 펌웨어도
+      통과한다. 실제로 그렇게 헛통과했다. lat run 은 50~150ms 로 누른다. 그 명령이
+      s0/ch0 만 두드리므로 그 칸의 키코드를 바꾼다.
+
+      탭이 정말 기다렸는지는 "루프 한 바퀴 20ms 초과" 횟수로 본다 — 탭 수와 같아야
+      한다. 살아 있기만 하고 기다림이 0 이면 시험이 아무것도 안 한 것이다.
+
+    ★ 호스트로 Caps 가 실제로 나간다 — QMK 까지 가야 재현되므로 live 로 주입한다.
+      짝수 번 탭해 원래대로 돌린다. 멎은 채로 끝나면 Caps Lock 이 켜져 있을 수 있다.
+    """
+    h = hid()
+    LT1_CAPS = 0x4139                   # LT(1, KC_CAPS)
+    TAPS = 2
+    orig = keycode(h, 0, 0, 0)
+    hung = False
+
+    try:
+        if keycode(h, 0, 0, 0, LT1_CAPS) != LT1_CAPS:
+            return "키코드를 못 바꿨다"
+
+        say("qmk reset", "keys inject live on")
+        say("keys lat run %d 100" % TAPS)
+        time.sleep(1.5)
+        try:
+            o = say("qmk info")
+        except Exception:               # 멎은 장치는 쓰기 시한에 걸린다 (dev.cli_get)
+            o = ""
+        m = re.search(r"20000us 초과 (\d+)", o)
+        if not m:
+            hung = True
+            return (f"탭 뒤 CLI 가 답하지 않는다 — 멎었다. 다시 꽂고 셀 (0,0) 키코드를 "
+                    f"0x{orig:04X} 로 되돌릴 것. Caps Lock 도 확인")
+        if int(m.group(1)) != TAPS:
+            return f"탭 {TAPS} 번에 80ms 기다림이 {m.group(1)} 번 — 탭이 아니라 홀드로 갔다"
+        if held():
+            return f"호스트에 남은 키 — {['0x%02X' % x for x in held()]}"
+        return None
+    finally:
+        # 멎었으면 되돌릴 길이 없다 — 여기서 또 기다리면 시험 전체가 선다
+        if not hung:
+            say("keys inject off", "keys inject live off")
+            keycode(h, 0, 0, 0, orig)
+        h.close()
+
+
 def stat_clear(h):
     """진단 카운터를 0 으로. 0xC9 의 CLEAR 플래그."""
     for page in (0, 1):
