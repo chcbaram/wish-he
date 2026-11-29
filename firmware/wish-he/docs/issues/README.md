@@ -12,6 +12,7 @@
 |---|---|---|---|---|
 | [001](001-calibration-key-leak.md) | 보정 중에 키가 호스트로 입력된다 | 2026-08-30 | 고침 (2026-09-18, 버전 미정) | 리포트 문지기, `keys.c` |
 | [002](002-rapid-trigger-ghost-input.md) | 입력지점 위에서 1~3ms 짜리 유령 입력 | 2026-08-31 | 고침 (2026-09-18, 버전 미정) | `keysTrack()`, `keys.c` |
+| [003](003-spacebar-led-reversed.md) | 좌우로 흐르는 조명에서 스페이스바 LED 만 반대로 흐른다 (wish61) | 2026-11-29 | 고침 (`V261129R1`) | `gen_rgb()`, `gen_keymap.py` |
 | [900](900-profile-switch-retrigger.md) | 프로파일 전환 키가 1번 프로파일을 건너뛴다 (전환 키가 새 문턱으로 다시 입력됨) | 2026-10-05 | 분석 끝, 미수정 | `keysProfApply()`, `keys.c` |
 | [901](901-lt-caps-tap-freeze.md) | `LT(n, KC_CAPS)` 를 탭하면 키보드가 멎는다 (QMK 가 기다리는 동안 자기를 다시 부름) | 2026-11-28 | 고침 (`V261128R1`) | `qmkUpdate()`, `qmk.c` |
 

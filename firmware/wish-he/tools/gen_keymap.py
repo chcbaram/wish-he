@@ -418,11 +418,15 @@ def gen_rgb(kle, geo, leds, und):
     flip = 1 if (LEDS and LEDS.get("first_row_dir") == "left") else 0
     for ri, ry in enumerate(sorted(rows)):
         ks = sorted(rows[ry])
-        if (ri + flip) % 2: ks = list(reversed(ks))
+        rev = (ri + flip) % 2
+        if rev: ks = list(reversed(ks))
         for x, w, h, s_, c_ in ks:
             n = led_count_of(w)
             for k in range(n):
-                pos.append((x + w * (k + 0.5) / n, ry / 4 + h / 2))
+                # 되돌아오는 줄은 넓은 키 안의 LED 도 오른쪽부터 — 체인이 그렇게 간다.
+                # 키 순서만 뒤집었다가 스페이스바 다섯 개만 거꾸로 흘렀다 (이슈 3)
+                kk = n - 1 - k if rev else k
+                pos.append((x + w * (kk + 0.5) / n, ry / 4 + h / 2))
 
     #
     # matrix_co — 키 하나에 LED 하나를 대표로 준다. 넓은 키는 **가운데**를 준다.
